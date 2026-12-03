@@ -43,6 +43,7 @@ retrying until it gets through. On the other side, the notification service reco
 - [See the inbox at work](#-see-the-inbox-at-work)
 - [Observability](#-observability)
 - [Load testing](#-load-testing)
+- [Troubleshooting](#-troubleshooting)
 - [Tests](#-tests)
 - [Modules](#-modules)
 
@@ -440,6 +441,105 @@ Rates and durations are system properties (`-Drps=200 -DdurationSeconds=600`). T
 `tests/load-tests/target/gatling/`. While a run is going, the **Outbox** dashboard shows whether publishing keeps
 up with the writes - the pending events should stay flat - and **Orders and notifications** shows the API latency
 and the connection pools.
+
+## 🩺 Troubleshooting
+
+What goes wrong when the stacks are run, by what you see. Problems of building and testing are covered in
+[CONTRIBUTING.md](CONTRIBUTING.md#troubleshooting). The commands below are written for the servlet stack; for the
+root file, drop `-f docker/compose.servlet.yml`. Pass `--profile observability` to `ps` and `logs` as well when the
+stack was started with it.
+
+### `port is already allocated`
+
+```text
+Bind for 0.0.0.0:8180 failed: port is already allocated            # another container holds the port
+failed to bind host port 0.0.0.0:8180/tcp: address already in use  # a process on the host holds it
+```
+
+Something else holds the host port named in the message. `docker ps --filter publish=8180` finds a container
+on it, `lsof -i :8180` (macOS, Linux) or `netstat -ano | findstr :8180` (Windows) a process. Stop it, or move the
+port of the stack: a variable set in the shell wins over the default.
+
+| Host ports | Stack | Variables | Defaults in |
+|---|---|---|---|
+| 8180, 8181 | servlet | `ORDER_SERVICE_PORT`, `NOTIFICATION_SERVICE_PORT` | [`docker/compose.servlet.yml`](docker/compose.servlet.yml) |
+| 3100, 9190, 4418, 9210, 5701 | servlet, observability | `GRAFANA_PORT`, `PROMETHEUS_PORT`, `TEMPO_OTLP_PORT`, `OPENSEARCH_PORT`, `OPENSEARCH_DASHBOARDS_PORT` | [`monitoring/servlet.env`](monitoring/servlet.env) |
+| 5432, 5433, 9092 | root | `ORDERS_DB_PORT`, `NOTIFICATIONS_DB_PORT`, `KAFKA_PORT` | [`.env`](.env) |
+| 3000, 9090, 4318, 9200, 5601 | root, observability | the same names as for the servlet stack | [`monitoring/host.env`](monitoring/host.env) |
+
+```bash
+ORDER_SERVICE_PORT=18180 GRAFANA_PORT=13100 \
+  docker compose -f docker/compose.servlet.yml --profile observability up -d --wait
+```
+
+The URLs above then use the new ports, and so does `-DbaseUrl` of a load test. The services run from source expect
+the default ports of the root file, so moving one means telling them: `DB_PORT=<ORDERS_DB_PORT>` for the order
+service, `DB_PORT=<NOTIFICATIONS_DB_PORT>` for the notification service and
+`KAFKA_BOOTSTRAP_SERVERS=localhost:<KAFKA_PORT>` for both.
+
+### `--wait` fails or times out
+
+```text
+container outbox-servlet-order-service-1 is unhealthy
+application not healthy after 300s
+```
+
+`--wait` gives up when a container reports unhealthy or exits, or, with `--wait-timeout`, when the time runs out.
+The message does not always name the container at fault, so list them all, the finished one-off ones included,
+and read the logs of the one that is not `healthy`, `running` or `Exited (0)`:
+
+```bash
+docker compose -f docker/compose.servlet.yml ps -a
+docker compose -f docker/compose.servlet.yml logs --tail 100 order-service
+```
+
+A service waits for its database and for `kafka-init`, so a broken `kafka` or `orders-db` shows up as a service
+that never starts; `Restarting` means the service itself fails on startup. A service is given about two minutes to
+become ready. On a slow machine, where the image is built from source the first time, allow more, then wait again
+once everything is built:
+
+```bash
+docker compose -f docker/compose.servlet.yml up -d --wait --wait-timeout 600
+```
+
+### Changes not visible in the containers
+
+Compose starts an image already on the machine as it is: the
+`ghcr.io/dmitriy-iliyov/spring-transactional-outbox/*:latest` images pulled or built the first time stay until
+they are replaced, so neither a new release nor a change in your checkout reaches the containers.
+`docker image ls ghcr.io/dmitriy-iliyov/spring-transactional-outbox/*` shows when yours were created.
+
+```bash
+# your checkout
+docker compose -f docker/compose.servlet.yml up -d --build --wait
+
+# the latest release
+docker compose -f docker/compose.servlet.yml pull order-service notification-service
+docker compose -f docker/compose.servlet.yml up -d --wait
+```
+
+An image built with `--build` carries the same `latest` tag as the released one, so it keeps running until the
+next `pull`. `APP_VERSION=0.1.0` runs a release of your choice instead of `latest`.
+
+### No logs in OpenSearch Dashboards
+
+Discover shows no results, or `service-logs-*` has no data. OpenSearch watches the disk its data is on: from 85%
+full it puts no new shards on it, so the `service-logs-<date>` index of the day cannot be created, and from 95% it
+makes its indices read-only. That disk is the Docker disk - the virtual disk of Docker Desktop, or the file system
+of `/var/lib/docker` on Linux - not necessarily the disk your files are on.
+
+```bash
+docker system df                                                    # what Docker takes
+docker compose -f docker/compose.servlet.yml --profile observability logs opensearch | grep -i watermark
+curl -s "http://localhost:9210/_cat/allocation?v"                    # disk.percent of OpenSearch
+curl -s "http://localhost:9210/_cat/indices/service-logs-*?v"        # red, or missing, when it is full
+```
+
+The log shows a line such as `high disk watermark [90%] exceeded on [...]`. Free space: `docker image prune` and
+`docker builder prune` remove unused images and build cache; `docker volume prune` also removes the data of the
+stacks that are not running. Docker Desktop can be given a larger disk under *Settings → Resources*. Once there is
+room, OpenSearch accepts writes again, and Fluent Bit, which retries without limit, delivers the lines it holds.
+Use port 9200 instead of 9210 for the root file.
 
 ## 🧪 Tests
 
