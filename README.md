@@ -10,7 +10,7 @@
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-brightgreen?logo=springboot)](https://spring.io/projects/spring-boot)
 [![Kafka](https://img.shields.io/badge/Kafka-at--least--once-black?logo=apachekafka)](https://kafka.apache.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-outbox%20%26%20inbox-336791?logo=postgresql)](https://www.postgresql.org/)
-[![Built on oncebox](https://img.shields.io/badge/built%20on-oncebox-6f42c1)](https://github.com/dmitriy-iliyov/oncebox)
+[![Built on oncebox](https://img.shields.io/badge/built%20on-oncebox%202.0.0-6f42c1)](https://github.com/dmitriy-iliyov/oncebox)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 </div>
@@ -25,7 +25,7 @@ into a **transactional outbox** in the same transaction as the order, and a poll
 retrying until it gets through. On the other side, the notification service records every consumed event id in a
 **transactional inbox**, so the redeliveries that at-least-once delivery brings with it are recognised and skipped.
 
-> 🧩 **Built on [oncebox](https://github.com/dmitriy-iliyov/oncebox)** - a transactional outbox and inbox
+**Built on [oncebox](https://github.com/dmitriy-iliyov/oncebox) `2.0.0`**
 > for Spring Boot: polling publication to Kafka or RabbitMQ with per-type retries, backoff, stuck recovery and a DLQ,
 > and idempotent consumption through an inbox. The outbox in `order-service` and the inbox in `notification-service`
 > both run on the `oncebox-starter`.
