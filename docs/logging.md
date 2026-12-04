@@ -98,8 +98,9 @@ flowchart LR
   on the host is pointed there with `APP_LOGGING_JSON_FILE_DIR=$PWD/logs`: Maven runs it in its module directory,
   where the default `logs` would end up.
 - [Fluent Bit](../monitoring/fluent-bit/fluent-bit.conf) tails `*.json` in that directory, parses each line as
-  JSON and sends it to OpenSearch. Its read positions and unsent chunks are kept on disk, so a restart loses no
-  lines, and it retries for as long as OpenSearch is away.
+  JSON and sends it to OpenSearch. Its read positions and unsent chunks are kept on disk, and failed sends are
+  retried while OpenSearch is unavailable. This provides at-least-once delivery: if Fluent Bit crashes after
+  OpenSearch accepts a chunk but before the delivery is recorded, some log lines may be sent again.
 - Lines go to one index a day, `service-logs-YYYY.MM.DD`. The
   [index template](../monitoring/opensearch/index-template.json) maps the common fields and every other string as
   a keyword, so MDC fields are searchable as they are; the [ISM policy](../monitoring/opensearch/ism-policy.json)
