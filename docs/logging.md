@@ -78,6 +78,19 @@ The keys stay set until the request ends, so the lines written after the service
 handler, for example - name the order too. The filter clears the MDC when the request ends, so nothing leaks to the
 next request on the same thread.
 
+**`notification-service`, while an event is handled:**
+
+| Field | Set by | Meaning |
+|---|---|---|
+| `eventId` | `ConsumerLogContext` | `oncebox_event_id` message header, converted to a string (UTF-8 if supplied as bytes); omitted when the header is absent |
+| `eventType` | `ConsumerLogContext` | `oncebox_event_type` message header, converted to a string (UTF-8 if supplied as bytes); omitted when the header is absent |
+| `orderId` | `ConsumerLogContext` | `orderId` from the `OrderEvent` payload, converted to a string; omitted when the payload is null |
+| `customerId` | `ConsumerLogContext` | `customerId` from the `OrderEvent` payload, converted to a string; omitted when the payload is null |
+| `correlationId` | `ConsumerLogContext` | `correlationId` from the `OrderEvent` payload; omitted when the payload or value is null |
+| `originTraceId` | `ConsumerLogContext` | Trace ID parsed from the payload's W3C `traceparent`; omitted when the payload is null or the trace parent is missing or invalid |
+
+The keys stay set while the event is handled, including while the handling span is active. `ConsumerLogContext` removes exactly the keys it added when the listener finishes handling the event, even if handling fails, leaving other MDC keys, such as tracing fields, untouched.
+
 The outbox pollers run outside any request; their lines carry no request fields. The correlation id travels on in
 the event payload, and the notification service writes it in its own messages.
 
@@ -129,6 +142,7 @@ correlationId:"checkout-1"                          # every line of one request
 traceId:"6a1f0e6c3b9d4f2a8e7c5b3a1d9f0e2c"          # one trace, both services
 application:"notification-service" and level:"WARN"
 logger_name:io.github.dmitriyiliyov.oncebox*        # what the outbox and inbox themselves report
+application:"notification-service" and eventId:"<event-id>"  # every line about one event
 ```
 
 A `traceId` found in a log line opens the same trace in Grafana: **Explore → Tempo → TraceQL**, paste the id.
