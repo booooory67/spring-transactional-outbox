@@ -25,7 +25,7 @@ into a **transactional outbox** in the same transaction as the order, and a poll
 retrying until it gets through. On the other side, the notification service records every consumed event id in a
 **transactional inbox**, so the redeliveries that at-least-once delivery brings with it are recognised and skipped.
 
-**Built on [oncebox](https://github.com/dmitriy-iliyov/oncebox) `2.0.0`**
+> **Built on [oncebox](https://github.com/dmitriy-iliyov/oncebox) `2.0.0`**
 > for Spring Boot: polling publication to Kafka or RabbitMQ with per-type retries, backoff, stuck recovery and a DLQ,
 > and idempotent consumption through an inbox. The outbox in `order-service` and the inbox in `notification-service`
 > both run on the `oncebox-starter`.
