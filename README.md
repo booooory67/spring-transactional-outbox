@@ -380,6 +380,19 @@ tagged with the `application`. Grafana comes with its dashboards provisioned fro
 - **Traces** - the latency of the order API with exemplars that open the trace of a request, and the recent and
   failed traces of both services.
 
+#### Reading the inbox
+
+The `inbox_events_total` counter has four `type` values:
+
+| Type | What it counts | What a rise means |
+|---|---|---|
+| `consumed` | Event ids recorded in the inbox for the first time. This includes attempts whose handling is later rolled back. | More events are reaching the inbox for their first processing attempt; it does not necessarily mean their handling succeeded. |
+| `rejected_duplicates` | Redelivered events whose ids are already recorded in the inbox. | The inbox is skipping duplicate handling as intended. This is expected, for example, after a consumer rebalance or a producer retry. |
+| `failed` | Attempts to handle an event that threw an exception. Each retry counts again. | The handler is failing. The transaction rolls back, including the inbox id, so the event can be retried. If retries are exhausted, it is sent to the dead letter topic. |
+| `cleaned` | Inbox ids removed after they exceed the cleanup TTL. | The cleanup job is removing expired inbox records; this is normal maintenance, not failed notification handling. |
+
+The first row of the **Inbox** dashboard gives a quick operational overview. **Consumed / s** shows the rate of first-time inbox registrations, while **Duplicates skipped** and **Failed handling** count their respective events or attempts over the last hour. **Sent to the dead letter topic** is intended to show successful dead-letter publishes over the last hour, and **Consumer lag** shows how many records on assigned partitions are still waiting to be consumed.
+
 Every metric and what each panel answers are in the [observability guide](docs/observability.md).
 
 ### 🔍 Structured logging
