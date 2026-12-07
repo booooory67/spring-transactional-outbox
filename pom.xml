@@ -39,7 +39,7 @@
         <springdoc.version>2.8.17</springdoc.version>
         <bucket4j.version>8.20.0</bucket4j.version>
         <logstash-logback-encoder.version>8.1</logstash-logback-encoder.version>
-        <testcontainers.version>1.21.3</testcontainers.version>
+        <testcontainers.version>1.21.4</testcontainers.version>
         <jacoco.version>0.8.13</jacoco.version>
         <jacoco.line.coverage.minimum>0.80</jacoco.line.coverage.minimum>
         <mockito.agent.argLine>-javaagent:${org.mockito:mockito-core:jar}</mockito.agent.argLine>
