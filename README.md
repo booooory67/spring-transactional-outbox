@@ -319,6 +319,13 @@ acknowledgement or a consumer restart would do. Processed events stay in `outbox
 payload are still there:
 
 ```bash
+# with the admin redelivery switch on (ADMIN_REDELIVERY_ENABLED=true), resend a stored outbox event by its id
+curl -X POST http://localhost:8180/api/v1/admin/outbox-events/<event-id>/redeliver
+```
+
+Or reproduce it manually against Kafka:
+
+```bash
 EVENT=$(docker compose -f docker/compose.servlet.yml exec -T orders-db psql -U orders -d orders -Atc \
   "SELECT id || ' ' || payload FROM outbox_events
    WHERE event_type = 'order-created' ORDER BY created_at DESC LIMIT 1")

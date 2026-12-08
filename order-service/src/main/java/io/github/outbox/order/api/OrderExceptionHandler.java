@@ -4,6 +4,7 @@ import io.github.outbox.order.api.OrderProblems.FieldViolation;
 import io.github.outbox.order.bulkhead.BulkheadFullException;
 import io.github.outbox.order.domain.OrderAlreadyCancelledException;
 import io.github.outbox.order.domain.OrderNotFoundException;
+import io.github.outbox.order.domain.OutboxEventNotFoundException;
 import io.github.outbox.order.ratelimit.RateLimitExceededException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -85,6 +86,15 @@ public class OrderExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(problem.getStatus())
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(exception.retryAfter().toSeconds()))
                 .body(problem);
+    }
+
+    @ExceptionHandler(OutboxEventNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleOutboxEventNotFoundException(OutboxEventNotFoundException exception,
+                                                                            HttpServletRequest request) {
+        log.debug("Request {} answered 404: {}", request.getRequestURI(), exception.getMessage());
+        ProblemDetail problem = OrderProblems.outboxEventNotFound(exception.getMessage(), request.getRequestURI(),
+                clock.instant());
+        return ResponseEntity.status(problem.getStatus()).body(problem);
     }
 
     @ExceptionHandler(Exception.class)

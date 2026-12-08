@@ -66,6 +66,10 @@ app:
       # at most as many orders created at once as there are database connections
       max-concurrent: ${ORDER_BULKHEAD_MAX_CONCURRENT:20}
       max-wait: ${ORDER_BULKHEAD_MAX_WAIT:100ms}
+  admin:
+    redelivery:
+      # Off by default. Turn on only in local or test environments: the endpoint bypasses the outbox on purpose.
+      enabled: ${ADMIN_REDELIVERY_ENABLED:false}
 
 oncebox:
   # stuck recovery, cleanup and three DLQ jobs, plus one poller per event type

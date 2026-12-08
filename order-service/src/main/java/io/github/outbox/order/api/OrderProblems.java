@@ -50,6 +50,11 @@ final class OrderProblems {
                 INTERNAL_ERROR_DETAIL, instance, timestamp);
     }
 
+    static ProblemDetail outboxEventNotFound(String detail, String instance, Instant timestamp) {
+        return problem(HttpStatus.NOT_FOUND, ProblemTypes.OUTBOX_EVENT_NOT_FOUND, "Outbox event not found", detail,
+                instance, timestamp);
+    }
+
     static void stamp(ProblemDetail problem, String instance, Instant timestamp) {
         problem.setInstance(URI.create(instance));
         problem.setProperty("path", instance);

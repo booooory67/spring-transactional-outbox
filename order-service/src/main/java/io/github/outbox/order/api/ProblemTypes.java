@@ -16,6 +16,7 @@ public final class ProblemTypes {
     public static final URI RATE_LIMIT_EXCEEDED = URI.create(BASE + "rate-limit-exceeded");
     public static final URI SERVICE_BUSY = URI.create(BASE + "service-busy");
     public static final URI INTERNAL_ERROR = URI.create(BASE + "internal-error");
+    public static final URI OUTBOX_EVENT_NOT_FOUND = URI.create(BASE + "outbox-event-not-found");
 
     private ProblemTypes() {
     }
