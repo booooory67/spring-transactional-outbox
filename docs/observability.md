@@ -83,8 +83,9 @@ measured under its `task_type`:
 
 ### Inbox - `notification-service`
 
-`inbox_events_total{type}` counts what the inbox did with the events it received; the
-[Inbox dashboard](#dashboards) shows it next to the listener and the consumer lag.
+`inbox_events_total{type}` counts what the inbox did with the events it received; see
+[Reading the inbox](../README.md#reading-the-inbox) in the README for the meaning of each type and how to
+read the dashboard's overview.
 
 ### The services' own
 
