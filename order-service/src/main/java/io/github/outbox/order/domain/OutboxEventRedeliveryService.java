@@ -29,7 +29,7 @@ public class OutboxEventRedeliveryService {
     private final OrderEventsTopicProperties topicProperties;
 
     /**
-     * Sends an outbox event to Kafka again with its original id and headers.
+     * Sends an outbox event to Kafka again with its original id and headers
      *
      * @param id id of the outbox event
      * @throws OutboxEventNotFoundException if there is no outbox event with this id
