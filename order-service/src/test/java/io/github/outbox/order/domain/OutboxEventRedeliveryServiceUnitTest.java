@@ -102,6 +102,32 @@ class OutboxEventRedeliveryServiceUnitTest {
             .hasMessage("Failed to redeliver outbox event " + eventId);
     }
 
+    @Test
+    @DisplayName("UT redeliver() when the thread is interrupted should throw IllegalStateException and keep the interrupt flag")
+    void redeliver_whenInterrupted_shouldThrowIllegalStateExceptionAndKeepInterruptFlag() {
+        // given
+        UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000012");
+        OutboxEventRow row = new OutboxEventRow(eventId, "order-created",
+            "io.github.outbox.contract.OrderCreatedEvent", "{\"orderId\":44}");
+        OutboxEventRedeliveryService tested = new OutboxEventRedeliveryService(
+            jdbc, kafkaTemplate, new OrderEventsTopicProperties("order-events", 3, (short) 1));
+        mockLookup(row);
+
+        CompletableFuture<SendResult<String, String>> pending = new CompletableFuture<>();
+        when(kafkaTemplate.send(any(ProducerRecord.class))).thenReturn(pending);
+
+        // when / then
+        Thread.currentThread().interrupt();
+        try {
+            assertThatThrownBy(() -> tested.redeliver(eventId))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Interrupted while redelivering outbox event " + eventId);
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void mockLookup(OutboxEventRow row) {
         JdbcClient.StatementSpec statement = mock(JdbcClient.StatementSpec.class);
