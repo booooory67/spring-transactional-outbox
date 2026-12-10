@@ -81,6 +81,27 @@ class OutboxEventRedeliveryServiceUnitTest {
                 .hasMessage("Outbox event " + eventId + " not found");
     }
 
+    @Test
+    @DisplayName("UT redeliver() when the Kafka send fails should throw IllegalStateException")
+    void redeliver_whenKafkaSendFails_shouldThrowIllegalStateException() {
+        // given
+        UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000011");
+        OutboxEventRow row = new OutboxEventRow(eventId, "order-created",
+            "io.github.outbox.contract.OrderCreatedEvent", "{\"orderId\":43}");
+        OutboxEventRedeliveryService tested = new OutboxEventRedeliveryService(
+            jdbc, kafkaTemplate, new OrderEventsTopicProperties("order-events", 3, (short) 1));
+        mockLookup(row);
+
+        CompletableFuture<SendResult<String, String>> failed = new CompletableFuture<>();
+        failed.completeExceptionally(new RuntimeException("broker unavailable"));
+        when(kafkaTemplate.send(any(ProducerRecord.class))).thenReturn(failed);
+
+        // when / then
+        assertThatThrownBy(() -> tested.redeliver(eventId))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Failed to redeliver outbox event " + eventId);
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void mockLookup(OutboxEventRow row) {
         JdbcClient.StatementSpec statement = mock(JdbcClient.StatementSpec.class);

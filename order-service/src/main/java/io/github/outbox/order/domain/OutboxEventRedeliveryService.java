@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 @Service
 @RequiredArgsConstructor
@@ -55,9 +57,10 @@ public class OutboxEventRedeliveryService {
 
         try {
             kafkaTemplate.send(record).get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-        } catch (RuntimeException e) {
-            throw e;
-        } catch (Exception e) {
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while redelivering outbox event " + id, e);
+        } catch (ExecutionException | TimeoutException e) {
             throw new IllegalStateException("Failed to redeliver outbox event " + id, e);
         }
     }
